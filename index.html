@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis Finanzas</title>
+<meta name="theme-color" content="#1f7a5a">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f6f5f1;--card:#fff;--tx:#1d2420;--mu:#6b746e;--ac:#1f7a5a;--acx:#fff;--ln:#e4e2db;--rd:#c0392b;color-scheme:light}
@@ -124,6 +125,8 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
 .chips button.sel{border-color:var(--ac);background:var(--card);font-weight:700}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 </head>
 <body>
 <main>
@@ -555,8 +558,6 @@ function toTs(v,hr){
 async function exportar(){
   try{
     if(!window.XLSX){toast("No se pudo cargar el soporte de Excel. Revisa tu conexión");return}
-    const dl=window.claude&&await claude.use("downloads");
-    if(!dl){toast("La descarga no está disponible en este momento");return}
     const wb=XLSX.utils.book_new();
     const add=(name,aoa,w)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
     const nom=(list,id)=>(list.find(c=>c.id===id)||{name:"Otro"}).name;
@@ -566,10 +567,27 @@ async function exportar(){
     add("Gastos",tabla(S.items.filter(i=>!i.mv),S.cats),[12,20,12,30,8]);
     add("Presupuestos",[["Fecha","Tipo","Monto","Nota"],...[...S.plans].sort((a,b)=>a.ts-b.ts).map(i=>[fd(i.ts),nom(S.cats,i.cat),i.amt,i.note||""])],[12,20,12,30]);
     add("Deudas",[["Fecha","Tienda","Movimiento","Monto","Nota","Hora"],...[...S.moves].sort((a,b)=>a.ts-b.ts).map(m=>[fd(m.ts),nom(S.debts,m.debt),m.amt<0?"Abono":"Debo",Math.abs(m.amt),m.note||"",hh(m.ts)])],[12,20,12,12,30,8]);
-    const data=XLSX.write(wb,{bookType:"xlsx",type:"array"});
-    await dl.save({filename:"mis-finanzas-"+fd(Date.now())+".xlsx",data});
-    toast("Excel listo ✓");
-  }catch(e){if(e&&e.code==="declined")return;toast("No se pudo exportar: "+((e&&e.message)||e))}
+    const nombre="mis-finanzas-"+fd(Date.now())+".xlsx";
+    const MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const fa=window.FreeApp,cap=window.Capacitor&&window.Capacitor.Plugins;
+    if(fa&&typeof fa.saveFile==="function"){
+      const blob=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:MIME});
+      const ok=await fa.saveFile(nombre,MIME,blob);
+      if(ok)toast("Excel guardado en Descargas ✓");
+      else if(typeof fa.shareFile==="function"){fa.shareFile(nombre,MIME,XLSX.write(wb,{bookType:"xlsx",type:"base64"}));toast("Elige dónde guardar el Excel")}
+      else toast("No se pudo guardar el archivo");
+    }else if(cap&&cap.Filesystem&&cap.Share){
+      const b64=XLSX.write(wb,{bookType:"xlsx",type:"base64"});
+      const f=await cap.Filesystem.writeFile({path:nombre,data:b64,directory:"CACHE"});
+      await cap.Share.share({title:"Mis Finanzas",dialogTitle:"Guardar o enviar el Excel",url:f.uri});
+      toast("Excel listo ✓");
+    }else{
+      const data=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([data],{type:MIME}));
+      a.download=nombre;document.body.appendChild(a);a.click();a.remove();toast("Excel listo ✓");
+    }
+  }catch(e){if(e&&/cancel/i.test(String((e&&e.message)||e)))return;toast("No se pudo exportar: "+((e&&e.message)||e))}
 }
 function importar(file){
   const r=new FileReader();
