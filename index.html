@@ -166,7 +166,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     </div>
     <div class="mini" id="hbox" data-det="1" role="button"><span id="hm">Disponible este mes</span><span class="hr"><b id="hbal">L 0.00</b><span class="ch">›</span></span></div>
     <div class="mini dia" id="dbar" data-dia="1" role="button"><span id="dlab2">Gastos de hoy</span><span class="hr"><b id="dval">L 0.00</b><span class="ch">›</span></span></div>
-    <div class="mini deu" id="ddbar" data-go="deudas" role="button"><span id="ddlab">Deudas de hoy</span><span class="hr"><b id="ddval">L 0.00</b><span class="ch">›</span></span></div>
+    <div class="mini deu" id="ddbar" data-ddia="1" role="button"><span id="ddlab">Deudas de hoy</span><span class="hr"><b id="ddval">L 0.00</b><span class="ch">›</span></span></div>
     <h2>Mis módulos</h2>
     <button class="mod" data-go="ingresos"><span class="e">💵</span><span class="t"><b>Ingresos</b><small id="mi"></small></span><span>›</span></button>
     <button class="mod" data-go="gastos"><span class="e">🛒</span><span class="t"><b>Gastos</b><small id="mg"></small></span><span>›</span></button>
@@ -219,7 +219,14 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <div class="tw" style="margin-top:12px"><table class="xt" id="gtab"></table></div>
     <div class="acts"><button id="gexp">📤 Exportar este día a Excel</button></div>
   </div>
-<div id="v-com" hidden>
+<div id="v-ddia" hidden>
+    <button class="back" data-go="inicio">‹ Inicio</button>
+    <div class="mini deu" id="dxbox" style="cursor:default;margin-top:0"><span id="dxlab">Deudas de hoy</span><b id="dxbal">L 0.00</b></div>
+    <div class="dnav"><button data-xd="-1" aria-label="Día anterior">‹</button><b id="dxdia"></b><button id="dxnext" data-xd="1" aria-label="Día siguiente">›</button></div>
+    <div class="tw" style="margin-top:12px"><table class="xt" id="dxtab"></table></div>
+    <div class="acts"><button id="dxexp">📤 Exportar este día a Excel</button></div>
+  </div>
+  <div id="v-com" hidden>
     <button class="back" data-go="inicio">‹ Inicio</button>
     <div class="total" id="cbox"><small>Presupuesto de la quincena</small><b id="ctot">L 0.00</b><small id="csub" style="display:block;margin-top:2px"></small><div class="bar" style="background:rgba(255,255,255,.3);margin-top:8px"><i id="cbar" style="width:0;background:#fff"></i></div></div>
     <div class="chips" id="cchips" style="margin-top:12px"></div>
@@ -369,15 +376,15 @@ function entrar(){
   const m=document.querySelector("main");
   m.classList.remove("entering");void m.offsetWidth;m.classList.add("entering");
   clearTimeout(entrar._t);entrar._t=setTimeout(()=>m.classList.remove("entering"),1100);
-  ["hbal","dval","ddval","gbal","ctot","mtot","dtot"].forEach(i=>{$(i)._v=0});
-  ["v-inicio","v-mod","v-deudas","v-det","v-dia","v-com"].forEach(i=>{const e=$(i);e.classList.remove("vin");void e.offsetWidth;e.classList.add("vin")});
+  ["hbal","dval","ddval","gbal","dxbal","ctot","mtot","dtot"].forEach(i=>{$(i)._v=0});
+  ["v-inicio","v-mod","v-deudas","v-det","v-dia","v-com","v-ddia"].forEach(i=>{const e=$(i);e.classList.remove("vin");void e.offsetWidth;e.classList.add("vin")});
 }
 const abonos=d=>-sum(inMonth(S.moves,d).filter(m=>m.amt<0));
 const grupos=(arr,kf)=>{const g=[],ix={};arr.forEach(i=>{const k=kf(i);if(!(k in ix)){ix[k]=g.length;g.push({k,items:[]})}g[ix[k]].items.push(i)});return g};
 const dia=ts=>{const h=new Date(),a=fd(ts);if(a===fd(h))return"Hoy";if(a===fd(new Date(h.getFullYear(),h.getMonth(),h.getDate()-1)))return"Ayer";return new Date(ts).toLocaleDateString("es-HN",{weekday:"short",day:"numeric",month:"short"})};
 
 let S=fresh(),view="inicio",editMode=false,editModeD=false,curCat=null,curCfg=null,curDeb=null,emo=EMOJIS[0],emoD=EMOD[0],pend=null,pendT,bConf=false,bT;
-{const h=location.hash.slice(1);if(M[h]||h==="deudas"||h==="detalle"||h==="gastosdia"||h==="compras")view=h}
+{const h=location.hash.slice(1);if(M[h]||h==="deudas"||h==="detalle"||h==="gastosdia"||h==="compras"||h==="deudasdia")view=h}
 
 function toast(t){
   let e=$("toast");
@@ -415,19 +422,20 @@ function go(v){
   try{location.hash=v==="inicio"?"":v}catch(e){}
 }
 window.addEventListener("hashchange",()=>{
-  const h=location.hash.slice(1),nv=(M[h]||h==="deudas"||h==="detalle"||h==="gastosdia"||h==="compras")?h:"inicio";
+  const h=location.hash.slice(1),nv=(M[h]||h==="deudas"||h==="detalle"||h==="gastosdia"||h==="compras"||h==="deudasdia")?h:"inicio";
   if(nv!==view){view=nv;pend=null;editMode=false;editModeD=false;mOff=0;entrar();render()}
 });
 function armar(id){pend=id;clearTimeout(pendT);pendT=setTimeout(()=>{pend=null;render()},4000);render()}
 
 function render(){
   try{
-    $("v-inicio").hidden=view!=="inicio";$("v-mod").hidden=!M[view];$("v-deudas").hidden=view!=="deudas";$("v-det").hidden=view!=="detalle";$("v-dia").hidden=view!=="gastosdia";$("v-com").hidden=view!=="compras";
+    $("v-inicio").hidden=view!=="inicio";$("v-mod").hidden=!M[view];$("v-deudas").hidden=view!=="deudas";$("v-det").hidden=view!=="detalle";$("v-dia").hidden=view!=="gastosdia";$("v-com").hidden=view!=="compras";$("v-ddia").hidden=view!=="deudasdia";
     const n=new Date();
     const dm=new Date(n.getFullYear(),n.getMonth()+mOff,1);
     if(view==="detalle")renderDetalle();
     if(view==="gastosdia")renderDia();
     if(view==="compras")renderCompras();
+    if(view==="deudasdia")renderDeudaDia();
     if(view==="inicio"){
       const ing=sum(inMonth(S.income,n)),gas=sum(inMonth(S.items,n)),disp=ing-gas;
       $("hm").textContent="Disponible este mes";cuenta($("hbal"),disp);
@@ -696,6 +704,37 @@ function tablaDeudas(moves){
   const nuevas=rows.filter(r=>r.amt>0).reduce((a,r)=>a+r.amt,0),abonos=rows.filter(r=>r.amt<0).reduce((a,r)=>a-r.amt,0);
   return `<div class="tw"><table class="xt"><colgroup><col style="width:18%"><col style="width:18%"><col style="width:34%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Monto</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Deudas nuevas del mes (L)</td><td class="n neg" colspan="2">+${num2(nuevas)}</td></tr><tr><td colspan="3">Abonos del mes (L)</td><td class="n pos" colspan="2">−${num2(abonos)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot></table></div>`;
 }
+/* Pagina de deudas del dia */
+let ddOff=0;
+function deudaDiaDatos(){
+  const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+ddOff),key=fd(d.getTime());
+  const rows=S.moves.filter(m=>m.amt>0&&fd(m.ts)===key).sort((a,b)=>a.ts-b.ts).map(m=>({...m}));
+  let ac=0;rows.forEach(r=>{ac=Math.round((ac+r.amt)*100)/100;r.ac=ac});
+  const tienda=r=>S.debts.find(x=>x.id===r.debt)||{name:"Otra",emoji:"•"};
+  const nombre=ddOff===0?"hoy":ddOff===-1?"ayer":d.toLocaleDateString("es-HN",{day:"numeric",month:"short"});
+  return{d,key,rows:rows.reverse(),total:ac,tienda,nombre};
+}
+function renderDeudaDia(){
+  const D=deudaDiaDatos();
+  $("dxlab").textContent="Deudas de "+D.nombre+(D.rows.length?" · "+D.rows.length:"");
+  cuenta($("dxbal"),D.total);
+  $("dxdia").textContent=D.d.toLocaleDateString("es-HN",{weekday:"long",day:"numeric",month:"long"});
+  $("dxnext").style.opacity=ddOff>=0?".35":"1";
+  const body=D.rows.length?D.rows.map(r=>{const t=D.tienda(r);
+    return `<tr><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(t.emoji)} ${esc(t.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No sacaste deudas este día</td></tr>`;
+  $("dxtab").innerHTML=`<colgroup><col style="width:12%"><col style="width:20%"><col style="width:35%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Deuda</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg" colspan="2">${num2(D.total)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot>`;
+}
+async function exportarDeudaDia(){
+  try{
+    if(!window.XLSX){toast("No se pudo cargar el soporte de Excel. Revisa tu conexión");return}
+    const D=deudaDiaDatos();
+    const aoa=[["Fecha","Hora","Tienda","Nota","Deuda","Acumulado"],...D.rows.map(r=>[D.key,hh(r.ts),D.tienda(r).name,r.note||"",r.amt,r.ac]),["Total del día","","","",D.total,""]];
+    const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[12,8,22,30,12,12].map(w=>({wch:w}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Deudas del dia");
+    await guardarXlsx(wb,"mis-finanzas-deudas-"+D.key+".xlsx");
+  }catch(e){if(e&&(e.code==="declined"||/cancel/i.test(String((e&&e.message)||e))))return;toast("No se pudo exportar: "+((e&&e.message)||e))}
+}
+$("dxexp").addEventListener("click",exportarDeudaDia);
 /* Pagina de gastos del dia */
 let gdOff=0;
 function diaDatos(){
@@ -1017,6 +1056,8 @@ document.querySelector("main").addEventListener("click",e=>{
   if(x=q("[data-qk]"))return openQ(x.dataset.qk);
   if(q("[data-det]")){dtOff=0;dtf="todo";return go("detalle")}
   if(q("[data-dia]")){gdOff=0;return go("gastosdia")}
+  if(q("[data-ddia]")){ddOff=0;return go("deudasdia")}
+  if(x=q("[data-xd]")){ddOff=Math.min(0,Math.max(-400,ddOff+(+x.dataset.xd)));render();return}
   if(x=q("[data-cb]")){toggleCompra(x.dataset.cb);return}
   if(x=q("[data-ce]")){openCompra(x.dataset.ce);return}
   if(x=q("[data-cs]")){const v=x.dataset.cs;if(v==="+")openLugar();else{cf=v;render()}return}
