@@ -91,6 +91,7 @@ h2{font-size:15px;color:var(--mu);font-weight:600;margin:26px 0 10px;text-transf
 .xt .sm{font-size:.82em}
 .hr2{color:var(--mu);font-size:.9em}
 .fx{color:var(--mu);font-size:.72em}
+.xt tbody tr[data-er]{cursor:pointer}.xt tbody tr[data-er]:active{background:rgba(127,127,127,.22)}
 .entering .meses i{transform-origin:bottom;animation:rise .8s ease both}
 .entering .donut{animation:spin .8s cubic-bezier(.2,.9,.3,1.1) both}
 .xt tr.dn td{color:var(--mu)}.xt tr.dn .nt b{text-decoration:line-through;font-weight:400}
@@ -200,7 +201,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <button class="back" data-go="inicio">‹ Inicio</button>
     <div class="total g"><small>Total que debo</small><b id="dtot">L 0.00</b></div>
     <div class="dnav"><button data-mm="-1" aria-label="Mes anterior">‹</button><b id="dnom"></b><button id="dnext2" data-mm="1" aria-label="Mes siguiente">›</button></div>
-    <h2>Movimientos del mes</h2>
+    <h2>Movimientos del mes · toca uno para editarlo</h2>
     <div id="movs"></div>
     <h2>Tiendas y personas</h2>
     <div class="grid" id="deudas"></div>
@@ -212,6 +213,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <div class="dnav"><button data-dm="-1" aria-label="Mes anterior">‹</button><b id="dmes"></b><button id="dnext" data-dm="1" aria-label="Mes siguiente">›</button></div>
     <div class="chips" id="dfc" style="margin-top:10px"></div>
     <div class="tw"><table class="xt" id="dtab"></table></div>
+    <p class="mv" style="text-align:center;margin:8px 0 0">Toca un registro para editarlo</p>
     <div class="acts"><button id="dexp">📤 Exportar este detalle a Excel</button></div>
   </div>
 <div id="v-dia" hidden>
@@ -219,6 +221,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <div class="mini dia" id="gbox" style="cursor:default;margin-top:0"><span id="glab">Gastos de hoy</span><b id="gbal">L 0.00</b></div>
     <div class="dnav"><button data-gd="-1" aria-label="Día anterior">‹</button><b id="gdia"></b><button id="gnext" data-gd="1" aria-label="Día siguiente">›</button></div>
     <div class="tw" style="margin-top:12px"><table class="xt" id="gtab"></table></div>
+    <p class="mv" style="text-align:center;margin:8px 0 0">Toca un registro para editarlo</p>
     <div class="acts"><button id="gexp">📤 Exportar este día a Excel</button></div>
   </div>
 <div id="v-ddia" hidden>
@@ -226,6 +229,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <div class="mini deu" id="dxbox" style="cursor:default;margin-top:0"><span id="dxlab">Deudas de hoy</span><b id="dxbal">L 0.00</b></div>
     <div class="dnav"><button data-xd="-1" aria-label="Día anterior">‹</button><b id="dxdia"></b><button id="dxnext" data-xd="1" aria-label="Día siguiente">›</button></div>
     <div class="tw" style="margin-top:12px"><table class="xt" id="dxtab"></table></div>
+    <p class="mv" style="text-align:center;margin:8px 0 0">Toca un registro para editarlo</p>
     <div class="acts"><button id="dxexp">📤 Exportar este día a Excel</button></div>
   </div>
   <div id="v-gra" hidden>
@@ -309,6 +313,17 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
   <div id="emoS"></div>
   <div class="btns"><button class="no" id="sno">Cancelar</button><button class="ok" id="sok">Guardar</button></div>
   <button class="link" id="sdel" hidden style="margin-top:8px;color:var(--rd)">Borrar lugar y su lista</button>
+</div></div>
+
+<div class="modal" id="me"><div class="sheet">
+  <h3 id="met">Editar registro</h3>
+  <div class="chips" id="mech" hidden></div>
+  <input id="emon" class="big" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+  <div class="chips" id="mec"></div>
+  <input id="enota" type="text" placeholder="Nota (opcional)" maxlength="60" autocomplete="off">
+  <div style="display:flex;gap:8px"><input id="efec" type="date"><input id="ehor" type="time"></div>
+  <div class="btns"><button class="no" id="eno">Cancelar</button><button class="ok" id="eok">Guardar</button></div>
+  <button class="link" id="edel" style="margin-top:8px;color:var(--rd)">Borrar registro</button>
 </div></div>
 
 <div class="modal" id="mq"><div class="sheet">
@@ -467,7 +482,7 @@ function render(){
         return `<div class="row"><div class="t"><b>${m.pay?fdate(i.ts)+" · "+cuando(i.ts):fdh(i.ts)}</b><span>${i.note?esc(i.note):"&nbsp;"}</span></div><span class="a">${money(i.amt)}</span>${m.pay?`<button data-pay="${i.id}" aria-label="Pagar" style="color:var(--ac);font-weight:700;font-size:${pend==="p"+i.id?14:20}px">${pend==="p"+i.id?"¿Pagar?":"✓"}</button>`:""}<button data-x="${i.id}" aria-label="Borrar" ${p?'style="color:var(--rd);font-size:14px;font-weight:700"':""}>${p?"¿Borrar?":"×"}</button></div>`};
       $("lista").innerHTML=all.length?grupos(all,i=>i.cat).map(g=>{const c=cats.find(x=>x.id===g.k)||{name:"Otro",emoji:"•"};const k=view+":"+g.k,op=!!openG[k];
         return `<button class="gt" data-tg="${k}"><span class="l">${op?"▾":"▸"} ${esc(c.emoji)} ${esc(c.name)}<small>${g.items.length}</small></span><span class="r">${money(sum(g.items))}</span></button>`+(op?`<div class="gc">${g.items.slice(0,30).map(row).join("")}</div>`:"")}).join(""):`<div class="empty">${m.vacio}</div>`;
-      $("lh2").textContent="Registros del mes";
+      $("lh2").textContent="Registros del mes · toca uno para editarlo";
       if(m.tabla)$("lista").innerHTML=tablaMes(mi,cats,totMes,m);
     }
     if(view==="deudas"){
@@ -653,7 +668,7 @@ function renderDetalle(){
   $("dnext").style.opacity=dtOff>=0?".35":"1";
   $("dfc").innerHTML=[["todo","Todo"],["ing","Ingresos"],["gas","Gastos"]].map(([k,l])=>`<button data-df="${k}" class="${k===dtf?"sel":""}">${l}</button>`).join("");
   const body=D.rows.length?D.rows.map(r=>{const c=D.cat(r),ing=r.t==="i";
-    return `<tr><td class="sm">${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ing?"pos":"neg"}">${ing?"+":"−"}${num2(r.amt)}</td><td class="n ${r.saldo<0?"neg":""}">${num2(r.saldo)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay movimientos</td></tr>`;
+    return `<tr data-er="${r.t}:${r.id}"><td class="sm">${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ing?"pos":"neg"}">${ing?"+":"−"}${num2(r.amt)}</td><td class="n ${r.saldo<0?"neg":""}">${num2(r.saldo)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay movimientos</td></tr>`;
   $("dtab").innerHTML=`<colgroup><col style="width:18%"><col style="width:18%"><col style="width:33%"><col style="width:16%"><col style="width:15%"></colgroup><thead><tr><th>Hora</th><th>Categoría</th><th>Nota</th><th class="n">Monto</th><th class="n">Saldo</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Ingresos del mes (L)</td><td class="n pos" colspan="2">+${num2(D.ti)}</td></tr><tr><td colspan="3">Gastos del mes (L)</td><td class="n neg" colspan="2">−${num2(D.tg)}</td></tr><tr><td colspan="3">Disponible (L)</td><td class="n" colspan="2">${num2(D.sd)}</td></tr></tfoot>`;
 }
 async function guardarXlsx(wb,nombre){
@@ -699,7 +714,7 @@ function tablaMes(items,cats,total,m){
   const body=rows.map(r=>{const c=cats.find(x=>x.id===r.cat)||{name:"Otro",emoji:"•"},px=pend===r.id,pp=pend==="p"+r.id;
     const when=pay?`${fdate(r.ts)} <span class="fx">${cuando(r.ts)}</span>`:`${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span>`;
     const acts=(pay?`<button data-pay="${r.id}" aria-label="Pagar" style="color:var(--ac)">${pp?"✅":"✓"}</button>`:"")+`<button data-x="${r.id}" aria-label="Borrar" ${px?'style="color:var(--rd)"':""}>${px?"🗑️":"×"}</button>`;
-    return `<tr><td class="sm">${when}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${cls}">${num2(r.amt)}</td><td class="xb${pay?" x2":""}">${acts}</td></tr>`}).join("");
+    return `<tr data-er="${m.items==="income"?"i":m.items==="plans"?"p":"g"}:${r.id}"><td class="sm">${when}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${cls}">${num2(r.amt)}</td><td class="xb${pay?" x2":""}">${acts}</td></tr>`}).join("");
   const w=pay?'<col style="width:18%"><col style="width:17%"><col style="width:27%"><col style="width:20%"><col style="width:18%">':'<col style="width:18%"><col style="width:18%"><col style="width:34%"><col style="width:20%"><col style="width:10%">';
   return `<div class="tw"><table class="xt"><colgroup>${w}</colgroup><thead><tr><th>${pay?"Fecha":"Hora"}</th><th>Categoría</th><th>Nota</th><th class="n">${lab}</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">${pay?"Pendiente del mes (L)":"Total del mes (L)"}</td><td class="n ${cls}" colspan="2">${num2(total)}</td></tr></tfoot></table></div>`;
 }
@@ -707,7 +722,7 @@ function tablaDeudas(moves){
   const rows=[...moves].sort((a,b)=>b.ts-a.ts);
   if(!rows.length)return`<div class="empty">Sin movimientos en este mes</div>`;
   const body=rows.map(r=>{const d=S.debts.find(x=>x.id===r.debt)||{name:"Otra",emoji:"•"},ab=r.amt<0,p=pend===r.id;
-    return `<tr><td class="sm">${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(d.emoji)} ${esc(d.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ab?"pos":"neg"}">${ab?"−":"+"}${num2(Math.abs(r.amt))}</td><td class="xb"><button data-mx="${r.id}" aria-label="Borrar" ${p?'style="color:var(--rd)"':""}>${p?"🗑️":"×"}</button></td></tr>`}).join("");
+    return `<tr data-er="m:${r.id}"><td class="sm">${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(d.emoji)} ${esc(d.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ab?"pos":"neg"}">${ab?"−":"+"}${num2(Math.abs(r.amt))}</td><td class="xb"><button data-mx="${r.id}" aria-label="Borrar" ${p?'style="color:var(--rd)"':""}>${p?"🗑️":"×"}</button></td></tr>`}).join("");
   const nuevas=rows.filter(r=>r.amt>0).reduce((a,r)=>a+r.amt,0),abonos=rows.filter(r=>r.amt<0).reduce((a,r)=>a-r.amt,0);
   return `<div class="tw"><table class="xt"><colgroup><col style="width:18%"><col style="width:18%"><col style="width:34%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Monto</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Deudas nuevas del mes (L)</td><td class="n neg" colspan="2">+${num2(nuevas)}</td></tr><tr><td colspan="3">Abonos del mes (L)</td><td class="n pos" colspan="2">−${num2(abonos)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot></table></div>`;
 }
@@ -728,7 +743,7 @@ function renderDeudaDia(){
   $("dxdia").textContent=D.d.toLocaleDateString("es-HN",{weekday:"long",day:"numeric",month:"long"});
   $("dxnext").style.opacity=ddOff>=0?".35":"1";
   const body=D.rows.length?D.rows.map(r=>{const t=D.tienda(r);
-    return `<tr><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(t.emoji)} ${esc(t.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No sacaste deudas este día</td></tr>`;
+    return `<tr data-er="m:${r.id}"><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(t.emoji)} ${esc(t.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No sacaste deudas este día</td></tr>`;
   $("dxtab").innerHTML=`<colgroup><col style="width:12%"><col style="width:20%"><col style="width:35%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Deuda</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg" colspan="2">${num2(D.total)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot>`;
 }
 async function exportarDeudaDia(){
@@ -759,7 +774,7 @@ function renderDia(){
   $("gdia").textContent=D.d.toLocaleDateString("es-HN",{weekday:"long",day:"numeric",month:"long"});
   $("gnext").style.opacity=gdOff>=0?".35":"1";
   const body=D.rows.length?D.rows.map(r=>{const c=D.cat(r);
-    return `<tr><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay gastos este día</td></tr>`;
+    return `<tr data-er="g:${r.id}"><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay gastos este día</td></tr>`;
   $("gtab").innerHTML=`<colgroup><col style="width:12%"><col style="width:20%"><col style="width:35%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Categoría</th><th>Nota</th><th class="n">Gasto</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg">${num2(D.total)}</td><td class="n"></td></tr></tfoot>`;
 }
 async function exportarDia(){
@@ -919,6 +934,54 @@ $("sdel").addEventListener("click",()=>{
   S.buys=S.buys.filter(x=>x.shop!==editShop);S.shops=S.shops.filter(x=>x.id!==editShop);cf="todos";$("ms").classList.remove("on");save();render();toast("Lugar borrado");
 });
 $("cfile").addEventListener("change",e=>{const f=e.target.files[0];if(f)importarCompras(f);e.target.value=""});
+/* Editar registros */
+let ed=null,esel=null,ekind="debo",edArm=false;
+const REG={i:"income",g:"items",p:"plans",m:"moves"};
+function openEditar(ref){
+  let [k,id]=String(ref).split(":"),kind=REG[k];
+  if(kind==="items"){const it=S.items.find(x=>x.id===id);if(it&&it.mv){kind="moves";id=it.mv}}
+  const r=kind&&S[kind].find(x=>x.id===id);if(!r){toast("No se encontró el registro");return}
+  ed={kind,id};edArm=false;const mv=kind==="moves";
+  $("met").textContent=mv?"Editar movimiento de deuda":kind==="income"?"Editar ingreso":kind==="plans"?"Editar pago programado":"Editar gasto";
+  $("emon").value=qfmt(Math.abs(r.amt));$("enota").value=r.note||"";
+  $("efec").value=fd(r.ts);$("ehor").value=hh(r.ts);$("ehor").hidden=kind==="plans";
+  esel=mv?r.debt:r.cat;ekind=mv&&r.amt<0?"abono":"debo";
+  $("mech").hidden=!mv;drawEdit();
+  $("edel").textContent="Borrar registro";
+  $("me").classList.add("on");
+}
+function drawEdit(){
+  const mv=ed&&ed.kind==="moves";
+  $("mech").innerHTML=[["debo","Debo (deuda nueva)"],["abono","Abono (pago)"]].map(([k,l])=>`<button data-ek="${k}" class="${k===ekind?"sel":""}">${l}</button>`).join("");
+  const list=mv?S.debts:(ed&&ed.kind==="income"?S.icats:S.cats);
+  $("mec").innerHTML=list.map(c=>`<button data-ec="${c.id}" class="${c.id===esel?"sel":""}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("");
+}
+function guardarEdicion(){
+  try{
+    if(!ed)return;
+    const v=parseMonto($("emon").value);if(!(v>0)){toast("Escribe un monto válido, por ejemplo 150");$("emon").focus();return}
+    const ts=toTs($("efec").value,$("ehor").hidden?null:$("ehor").value);if(!ts){toast("Elige la fecha");return}
+    const note=$("enota").value.trim().slice(0,60),amt=Math.round(v*100)/100;
+    const r=S[ed.kind].find(x=>x.id===ed.id);if(!r){toast("No se encontró el registro");return}
+    if(ed.kind==="moves"){
+      r.debt=esel;r.amt=(ekind==="abono"?-1:1)*amt;r.note=note;r.ts=ts;
+      S.items=S.items.filter(i=>i.mv!==r.id);r.gm=0;
+      if(r.amt<0)gastoDeAbono(r);
+    }else{r.cat=esel;r.amt=amt;r.note=note;r.ts=ts}
+    $("me").classList.remove("on");save();render();toast("Cambios guardados ✓");
+  }catch(e){toast("Error: "+e.message)}
+}
+function borrarEdicion(){
+  if(!ed)return;
+  if(!edArm){edArm=true;$("edel").textContent="¿Seguro? Toca otra vez para borrar";return}
+  if(ed.kind==="moves")S.items=S.items.filter(i=>i.mv!==ed.id);
+  S[ed.kind]=S[ed.kind].filter(x=>x.id!==ed.id);
+  $("me").classList.remove("on");save();render();toast("Registro borrado");
+}
+$("mech").addEventListener("click",e=>{const b=e.target.closest("[data-ek]");if(b){ekind=b.dataset.ek;drawEdit()}});
+$("mec").addEventListener("click",e=>{const b=e.target.closest("[data-ec]");if(b){esel=b.dataset.ec;drawEdit()}});
+$("eok").addEventListener("click",guardarEdicion);$("eno").addEventListener("click",()=>$("me").classList.remove("on"));
+$("edel").addEventListener("click",borrarEdicion);
 /* Registro rápido */
 const Q={ingreso:{t:"💵 Ingreso rápido",cats:"icats",items:"income"},gasto:{t:"🛒 Gasto rápido",cats:"cats",items:"items"},deuda:{t:"🧾 Deuda rápida"}};
 const lastQ={};let qk=null,qsel=null;
@@ -1059,6 +1122,7 @@ $("xfile").addEventListener("change",e=>{const f=e.target.files[0];if(f)importar
 /* Eventos */
 document.querySelector("main").addEventListener("click",e=>{
   const q=s=>e.target.closest(s);let x;
+  if((x=q("[data-er]"))&&!q("button")){openEditar(x.dataset.er);return}
   if(x=q("[data-go]"))return go(x.dataset.go);
   if(x=q("[data-qk]"))return openQ(x.dataset.qk);
   if(q("[data-det]")){dtOff=0;dtf="todo";return go("detalle")}
