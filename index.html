@@ -285,7 +285,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
   <input id="monto5" class="big" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
   <input id="nota5" type="text" placeholder="Nota (opcional)" maxlength="60" autocomplete="off">
   <div class="btns" id="s5cw" style="margin-bottom:10px" hidden><button class="ok" id="s5c">✅ Pagar completa</button></div>
-  <div class="btns" style="margin-bottom:10px"><button id="s5a" style="background:var(--rd);color:#fff">Debo más</button><button class="ok" id="s5b">Abonar</button></div>
+  <div class="btns" style="margin-bottom:10px"><button id="s5a" style="background:var(--rd);color:#fff">🗑️ Eliminar deuda</button><button class="ok" id="s5b">Abonar</button></div>
   <div class="btns"><button class="no" id="c5">Cancelar</button></div>
 </div></div>
 
@@ -571,10 +571,21 @@ function openDeuda(id){
   $("m5t").textContent=curDeb.emoji+" "+curDeb.name;
   $("m5b").textContent=b>0?"Debes ahora: "+money(b):"Hoy no debes nada aquí";
   $("monto5").value="";$("nota5").value="";
-  pcArm=false;clearTimeout(pcT);$("s5cw").hidden=!(b>0);$("s5c").textContent="✅ Pagar completa · "+money(b);
+  pcArm=false;clearTimeout(pcT);elArm=false;clearTimeout(elT);$("s5a").hidden=!(b>0);$("s5a").textContent="🗑️ Eliminar deuda";$("s5cw").hidden=!(b>0);$("s5c").textContent="✅ Pagar completa · "+money(b);
   $("m5").classList.add("on");setTimeout(()=>$("monto5").focus(),80);
 }
-let pcArm=false,pcT;
+let pcArm=false,pcT,elArm=false,elT;
+function eliminarDeuda(){
+  try{
+    if(!curDeb)return;
+    const b=Math.round(Math.max(bal(curDeb.id),0)*100)/100;
+    if(!(b>0)){toast("No hay deuda que eliminar");return}
+    if(!elArm){elArm=true;$("s5a").textContent="¿Seguro? Queda en L 0.00";clearTimeout(elT);elT=setTimeout(()=>{elArm=false;$("s5a").textContent="🗑️ Eliminar deuda"},4000);return}
+    clearTimeout(elT);elArm=false;
+    S.moves.push({id:uid(),debt:curDeb.id,amt:-b,note:$("nota5").value.trim()||"Deuda eliminada",ts:Date.now(),gm:1,adj:1});
+    $("m5").classList.remove("on");save();render();toast("Deuda eliminada · quedó en L 0.00");
+  }catch(e){toast("Error: "+e.message)}
+}
 function pagarCompleta(){
   try{
     if(!curDeb)return;
@@ -725,8 +736,8 @@ function tablaDeudas(moves){
   if(!rows.length)return`<div class="empty">Sin movimientos en este mes</div>`;
   const body=rows.map(r=>{const d=S.debts.find(x=>x.id===r.debt)||{name:"Otra",emoji:"•"},ab=r.amt<0,p=pend===r.id;
     return `<tr data-er="m:${r.id}"><td class="sm">${hm(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(d.emoji)} ${esc(d.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ab?"pos":"neg"}">${ab?"−":"+"}${num2(Math.abs(r.amt))}</td><td class="xb"><button data-mx="${r.id}" aria-label="Borrar" ${p?'style="color:var(--rd)"':""}>${p?"🗑️":"×"}</button></td></tr>`}).join("");
-  const nuevas=rows.filter(r=>r.amt>0).reduce((a,r)=>a+r.amt,0),abonos=rows.filter(r=>r.amt<0).reduce((a,r)=>a-r.amt,0);
-  return `<div class="tw"><table class="xt"><colgroup><col style="width:20%"><col style="width:17%"><col style="width:33%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Monto</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Deudas nuevas del mes (L)</td><td class="n neg" colspan="2">+${num2(nuevas)}</td></tr><tr><td colspan="3">Abonos del mes (L)</td><td class="n pos" colspan="2">−${num2(abonos)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot></table></div>`;
+  const nuevas=rows.filter(r=>r.amt>0).reduce((a,r)=>a+r.amt,0),abonos=rows.filter(r=>r.amt<0&&!r.adj).reduce((a,r)=>a-r.amt,0),elim=rows.filter(r=>r.adj&&r.amt<0).reduce((a,r)=>a-r.amt,0);
+  return `<div class="tw"><table class="xt"><colgroup><col style="width:20%"><col style="width:17%"><col style="width:33%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Monto</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Deudas nuevas del mes (L)</td><td class="n neg" colspan="2">+${num2(nuevas)}</td></tr><tr><td colspan="3">Abonos del mes (L)</td><td class="n pos" colspan="2">−${num2(abonos)}</td></tr>${elim>0?`<tr><td colspan="3">Deudas eliminadas del mes (L)</td><td class="n pos" colspan="2">−${num2(elim)}</td></tr>`:""}<tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot></table></div>`;
 }
 /* Pagina de deudas del dia */
 let ddOff=0;
@@ -944,7 +955,7 @@ function openEditar(ref){
   if(kind==="items"){const it=S.items.find(x=>x.id===id);if(it&&it.mv){kind="moves";id=it.mv}}
   const r=kind&&S[kind].find(x=>x.id===id);if(!r){toast("No se encontró el registro");return}
   ed={kind,id};edArm=false;const mv=kind==="moves";
-  $("met").textContent=mv?"Editar movimiento de deuda":kind==="income"?"Editar ingreso":kind==="plans"?"Editar pago programado":"Editar gasto";
+  $("met").textContent=mv?(r.adj?"Editar deuda eliminada (ajuste)":"Editar movimiento de deuda"):kind==="income"?"Editar ingreso":kind==="plans"?"Editar pago programado":"Editar gasto";
   $("emon").value=qfmt(Math.abs(r.amt));$("enota").value=r.note||"";
   $("efec").value=fd(r.ts);$("ehor").value=hh(r.ts);$("ehor").hidden=kind==="plans";
   esel=mv?r.debt:r.cat;ekind=mv&&r.amt<0?"abono":"debo";
@@ -967,8 +978,8 @@ function guardarEdicion(){
     const r=S[ed.kind].find(x=>x.id===ed.id);if(!r){toast("No se encontró el registro");return}
     if(ed.kind==="moves"){
       r.debt=esel;r.amt=(ekind==="abono"?-1:1)*amt;r.note=note;r.ts=ts;
-      S.items=S.items.filter(i=>i.mv!==r.id);r.gm=0;
-      if(r.amt<0)gastoDeAbono(r);
+      S.items=S.items.filter(i=>i.mv!==r.id);r.gm=r.adj?1:0;
+      if(r.amt<0&&!r.adj)gastoDeAbono(r);
     }else{r.cat=esel;r.amt=amt;r.note=note;r.ts=ts}
     $("me").classList.remove("on");save();render();toast("Cambios guardados ✓");
   }catch(e){toast("Error: "+e.message)}
@@ -1045,11 +1056,11 @@ async function exportar(){
     const add=(name,aoa,w)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
     const nom=(list,id)=>(list.find(c=>c.id===id)||{name:"Otro"}).name;
     const tabla=(items,cats)=>[["Fecha","Tipo","Monto","Nota","Hora"],...[...items].sort((a,b)=>a.ts-b.ts).map(i=>[fd(i.ts),nom(cats,i.cat),i.amt,i.note||"",hh(i.ts)])];
-    add("Instrucciones",[["Plantilla de Mis Finanzas"],[""],["Hojas: Ingresos, Gastos y Deudas. No cambies los nombres de las hojas ni de las columnas."],["Fecha: año-mes-día, por ejemplo 2026-11-29."],["Tipo (o Tienda): si no existe en la app, se crea al importar."],["Monto: solo el número, por ejemplo 150.50."],["Deudas, columna Movimiento: escribe Debo (suma a la deuda) o Abono (resta)."],["Hora (opcional): formato 14:30. Presupuestos son los pagos futuros. Los abonos de Deudas se registran también en Gastos."],["Al importar no se repiten los registros que ya existen."]],[90]);
+    add("Instrucciones",[["Plantilla de Mis Finanzas"],[""],["Hojas: Ingresos, Gastos y Deudas. No cambies los nombres de las hojas ni de las columnas."],["Fecha: año-mes-día, por ejemplo 2026-11-29."],["Tipo (o Tienda): si no existe en la app, se crea al importar."],["Monto: solo el número, por ejemplo 150.50."],["Deudas, columna Movimiento: escribe Debo (suma a la deuda) o Abono (resta)."],["Deudas, Movimiento: Debo, Abono o Ajuste (deuda eliminada, no genera gasto)."],["Hora (opcional): formato 14:30. Presupuestos son los pagos futuros. Los abonos de Deudas se registran también en Gastos."],["Al importar no se repiten los registros que ya existen."]],[90]);
     add("Ingresos",tabla(S.income,S.icats),[12,20,12,30,8]);
     add("Gastos",tabla(S.items.filter(i=>!i.mv),S.cats),[12,20,12,30,8]);
     add("Presupuestos",[["Fecha","Tipo","Monto","Nota"],...[...S.plans].sort((a,b)=>a.ts-b.ts).map(i=>[fd(i.ts),nom(S.cats,i.cat),i.amt,i.note||""])],[12,20,12,30]);
-    add("Deudas",[["Fecha","Tienda","Movimiento","Monto","Nota","Hora"],...[...S.moves].sort((a,b)=>a.ts-b.ts).map(m=>[fd(m.ts),nom(S.debts,m.debt),m.amt<0?"Abono":"Debo",Math.abs(m.amt),m.note||"",hh(m.ts)])],[12,20,12,12,30,8]);
+    add("Deudas",[["Fecha","Tienda","Movimiento","Monto","Nota","Hora"],...[...S.moves].sort((a,b)=>a.ts-b.ts).map(m=>[fd(m.ts),nom(S.debts,m.debt),m.adj?"Ajuste":m.amt<0?"Abono":"Debo",Math.abs(m.amt),m.note||"",hh(m.ts)])],[12,20,12,12,30,8]);
     const nombre="mis-finanzas-"+fd(Date.now())+".xlsx";
     const MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     const fa=window.FreeApp,cap=window.Capacitor&&window.Capacitor.Plugins;
@@ -1103,11 +1114,11 @@ function importar(file){
         rd.forEach(x=>{
           const ts=toTs(x["Fecha"],x["Hora"]),v=Math.round(num(x["Monto"])*100)/100,nm=String(x["Tienda"]||"").trim();
           const mv=String(x["Movimiento"]||"").trim().toLowerCase();
-          const sign=/^(abon|pag)/.test(mv)?-1:/^(debo|deuda|fi|\+)/.test(mv)?1:0;
+          const adj=/^(ajust|elimin)/.test(mv),sign=adj||/^(abon|pag)/.test(mv)?-1:/^(debo|deuda|fi|\+)/.test(mv)?1:0;
           if(!ts||!(v>0)||!nm||!sign){omit++;return}
           const amt=sign*v,k=key(ts,nm,amt,x["Nota"]);if(have.has(k)){omit++;return}
           const d=porNombre(S.debts,nm,"🏪");
-          const mov={id:uid(),debt:d.id,amt,note:String(x["Nota"]||"").trim().slice(0,60),ts};S.moves.push(mov);if(amt<0)gastoDeAbono(mov);have.add(k);nuevos++;
+          const mov={id:uid(),debt:d.id,amt,note:String(x["Nota"]||"").trim().slice(0,60),ts};S.moves.push(mov);if(adj){mov.adj=1;mov.gm=1}else if(amt<0)gastoDeAbono(mov);have.add(k);nuevos++;
         });
       }
       save();render();
@@ -1164,12 +1175,12 @@ $("edit").addEventListener("click",()=>{editMode=!editMode;pend=null;render();if
 $("editD").addEventListener("click",()=>{editModeD=!editModeD;pend=null;render();if(editModeD)toast("Toca una tienda para cambiar su icono o nombre · × para borrar")});
 const on=(id,f)=>$(id).addEventListener("click",f),off=id=>()=>$(id).classList.remove("on");
 on("s1",saveGasto);on("c1",off("m1"));on("s2",saveCat);on("c2",off("m2"));
-on("s5a",()=>moverDeuda(1));on("s5c",pagarCompleta);on("s5b",()=>moverDeuda(-1));on("c5",off("m5"));on("s6",saveTienda);on("c6",off("m6"));
+on("s5a",eliminarDeuda);on("s5c",pagarCompleta);on("s5b",()=>moverDeuda(-1));on("c5",off("m5"));on("s6",saveTienda);on("c6",off("m6"));
 
 $("monto").addEventListener("keydown",e=>{if(e.key==="Enter")saveGasto()});
 $("nota").addEventListener("keydown",e=>{if(e.key==="Enter")saveGasto()});
 $("nombre").addEventListener("keydown",e=>{if(e.key==="Enter")saveCat()});
-$("monto5").addEventListener("keydown",e=>{if(e.key==="Enter")moverDeuda(1)});
+$("monto5").addEventListener("keydown",e=>{if(e.key==="Enter")moverDeuda(-1)});
 $("nombre6").addEventListener("keydown",e=>{if(e.key==="Enter")saveTienda()});
 on("borrar",()=>{
   const b=$("borrar");
