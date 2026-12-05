@@ -86,11 +86,12 @@ h2{font-size:15px;color:var(--mu);font-weight:600;margin:26px 0 10px;text-transf
 .xt tbody tr:nth-child(even){background:rgba(127,127,127,.07)}
 .xt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:visible;text-overflow:clip}
 .xt .ix{color:var(--mu);text-align:center;width:34px;background:rgba(127,127,127,.1)}
-.xt .pos{color:var(--ac);font-weight:600}.xt .neg{color:var(--rd);font-weight:600}
+.xt .pos{color:var(--ac);font-weight:600}.xt .neg{color:var(--rd);font-weight:600}.xt .dd{color:#8e5bc4;font-weight:600}
 .xt .nt{color:var(--mu);white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.25}
 .xt .sm{font-size:.82em}
 .hr2{color:var(--mu);font-size:.9em}
 .fx{color:var(--mu);font-size:.72em}
+.ap{font-size:.58em;margin-left:1px;color:var(--mu);letter-spacing:0;white-space:nowrap}
 .xt tbody tr[data-er]{cursor:pointer}.xt tbody tr[data-er]:active{background:rgba(127,127,127,.22)}
 .entering .meses i{transform-origin:bottom;animation:rise .8s ease both}
 .entering .donut{animation:spin .8s cubic-bezier(.2,.9,.3,1.1) both}
@@ -213,7 +214,7 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <div class="dnav"><button data-dm="-1" aria-label="Mes anterior">‹</button><b id="dmes"></b><button id="dnext" data-dm="1" aria-label="Mes siguiente">›</button></div>
     <div class="chips" id="dfc" style="margin-top:10px"></div>
     <div class="tw"><table class="xt" id="dtab"></table></div>
-    <p class="mv" style="text-align:center;margin:8px 0 0">Toca un registro para editarlo</p>
+    <p class="mv" style="text-align:center;margin:8px 0 0">Toca un registro para editarlo · En morado van las deudas: se muestran, pero no se restan del disponible</p>
     <div class="acts"><button id="dexp">📤 Exportar este detalle a Excel</button></div>
   </div>
 <div id="v-dia" hidden>
@@ -365,7 +366,8 @@ const fdate=ts=>new Date(ts).toLocaleDateString("es-HN",{day:"numeric",month:"sh
 const mesTxt=d=>d.toLocaleDateString("es-HN",{month:"long",year:"numeric"});
 const openG={};
 let mOff=0,grOff=0;
-const hora=ts=>new Date(ts).toLocaleTimeString("es-HN",{hour:"numeric",minute:"2-digit"});
+const hm=ts=>{const d=new Date(ts),H=d.getHours();return (H%12||12)+":"+String(d.getMinutes()).padStart(2,"0")+'<span class="ap">'+(H<12?"am":"pm")+"</span>"};
+const hora=ts=>hm(ts);
 const fdh=ts=>fdate(ts)+" · "+hora(ts);
 const dDiff=ts=>{const a=new Date(),s=new Date(ts);return Math.round((new Date(s.getFullYear(),s.getMonth(),s.getDate()).getTime()-new Date(a.getFullYear(),a.getMonth(),a.getDate()).getTime())/864e5)};
 const cuando=ts=>{const d=dDiff(ts);return d<0?"venció hace "+(-d)+(d===-1?" día":" días"):d===0?"es hoy":d===1?"es mañana":"en "+d+" días"};
@@ -653,12 +655,12 @@ let dtf="todo",dtOff=0;
 const num2=n=>n.toLocaleString("es-HN",{minimumFractionDigits:2,maximumFractionDigits:2});
 function detalleDatos(){
   const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()+dtOff,1);
-  const inc=inMonth(S.income,d),gas=inMonth(S.items,d);
-  const all=[...inc.map(i=>({...i,t:"i"})),...gas.map(i=>({...i,t:"g"}))].sort((a,b)=>a.ts-b.ts);
-  let sd=0;all.forEach(r=>{sd=Math.round((sd+(r.t==="i"?r.amt:-r.amt))*100)/100;r.saldo=sd});
-  const rows=all.filter(r=>dtf==="todo"||(dtf==="ing"?r.t==="i":r.t==="g")).reverse();
-  const cat=r=>(r.t==="i"?S.icats:S.cats).find(x=>x.id===r.cat)||{name:"Otro",emoji:"•"};
-  return{d,rows,ti:sum(inc),tg:sum(gas),sd,cat,key:fd(d.getTime()).slice(0,7)};
+  const inc=inMonth(S.income,d),gas=inMonth(S.items,d),deu=inMonth(S.moves,d).filter(m=>m.amt>0);
+  const all=[...inc.map(i=>({...i,t:"i"})),...gas.map(i=>({...i,t:"g"})),...deu.map(m=>({...m,t:"d"}))].sort((a,b)=>a.ts-b.ts);
+  let sd=0;all.forEach(r=>{if(r.t==="d")return;sd=Math.round((sd+(r.t==="i"?r.amt:-r.amt))*100)/100;r.saldo=sd});
+  const rows=all.filter(r=>dtf==="todo"||r.t==={ing:"i",gas:"g",deu:"d"}[dtf]).reverse();
+  const cat=r=>r.t==="d"?(S.debts.find(x=>x.id===r.debt)||{name:"Otra",emoji:"•"}):((r.t==="i"?S.icats:S.cats).find(x=>x.id===r.cat)||{name:"Otro",emoji:"•"});
+  return{d,rows,ti:sum(inc),tg:sum(gas),td:sum(deu),sd,cat,key:fd(d.getTime()).slice(0,7)};
 }
 function renderDetalle(){
   const D=detalleDatos(),disp=D.ti-D.tg;
@@ -666,10 +668,10 @@ function renderDetalle(){
   $("dlab").textContent="Disponible de "+D.d.toLocaleDateString("es-HN",{month:"long"});
   $("dbal").textContent=money(disp);$("dbox").className="mini"+(disp<0?" g":"");
   $("dnext").style.opacity=dtOff>=0?".35":"1";
-  $("dfc").innerHTML=[["todo","Todo"],["ing","Ingresos"],["gas","Gastos"]].map(([k,l])=>`<button data-df="${k}" class="${k===dtf?"sel":""}">${l}</button>`).join("");
+  $("dfc").innerHTML=[["todo","Todo"],["ing","Ingresos"],["gas","Gastos"],["deu","Deudas"]].map(([k,l])=>`<button data-df="${k}" class="${k===dtf?"sel":""}">${l}</button>`).join("");
   const body=D.rows.length?D.rows.map(r=>{const c=D.cat(r),ing=r.t==="i";
-    return `<tr data-er="${r.t}:${r.id}"><td class="sm">${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ing?"pos":"neg"}">${ing?"+":"−"}${num2(r.amt)}</td><td class="n ${r.saldo<0?"neg":""}">${num2(r.saldo)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay movimientos</td></tr>`;
-  $("dtab").innerHTML=`<colgroup><col style="width:18%"><col style="width:18%"><col style="width:33%"><col style="width:16%"><col style="width:15%"></colgroup><thead><tr><th>Hora</th><th>Categoría</th><th>Nota</th><th class="n">Monto</th><th class="n">Saldo</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Ingresos del mes (L)</td><td class="n pos" colspan="2">+${num2(D.ti)}</td></tr><tr><td colspan="3">Gastos del mes (L)</td><td class="n neg" colspan="2">−${num2(D.tg)}</td></tr><tr><td colspan="3">Disponible (L)</td><td class="n" colspan="2">${num2(D.sd)}</td></tr></tfoot>`;
+    return `<tr data-er="${r.t==="d"?"m":r.t}:${r.id}"><td class="sm">${hm(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ing?"pos":r.t==="d"?"dd":"neg"}">${ing||r.t==="d"?"+":"−"}${num2(r.amt)}</td><td class="n ${r.saldo<0?"neg":""}">${r.t==="d"?"":num2(r.saldo)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay movimientos</td></tr>`;
+  $("dtab").innerHTML=`<colgroup><col style="width:20%"><col style="width:17%"><col style="width:32%"><col style="width:16%"><col style="width:15%"></colgroup><thead><tr><th>Hora</th><th>Categoría</th><th>Nota</th><th class="n">Monto</th><th class="n">Saldo</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Ingresos del mes (L)</td><td class="n pos" colspan="2">+${num2(D.ti)}</td></tr><tr><td colspan="3">Gastos del mes (L)</td><td class="n neg" colspan="2">−${num2(D.tg)}</td></tr><tr><td colspan="3">Disponible (L)</td><td class="n" colspan="2">${num2(D.sd)}</td></tr><tr><td colspan="3">Deudas nuevas del mes (no se restan)</td><td class="n dd" colspan="2">+${num2(D.td)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n dd" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot>`;
 }
 async function guardarXlsx(wb,nombre){
   const MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -699,8 +701,8 @@ async function exportarDetalle(){
   try{
     if(!window.XLSX){toast("No se pudo cargar el soporte de Excel. Revisa tu conexión");return}
     const D=detalleDatos();
-    const aoa=[["Fecha","Hora","Categoria","Nota","Ingreso","Gasto","Saldo"],...D.rows.map(r=>[fd(r.ts),hh(r.ts),D.cat(r).name,r.note||"",r.t==="i"?r.amt:"",r.t==="g"?r.amt:"",r.saldo]),["Totales del mes","","","",D.ti,D.tg,D.sd]];
-    const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[12,8,22,30,12,12,12].map(w=>({wch:w}));
+    const aoa=[["Fecha","Hora","Categoria","Nota","Ingreso","Gasto","Deuda","Saldo"],...D.rows.map(r=>[fd(r.ts),hh(r.ts),D.cat(r).name,r.note||"",r.t==="i"?r.amt:"",r.t==="g"?r.amt:"",r.t==="d"?r.amt:"",r.t==="d"?"":r.saldo]),["Totales del mes","","","",D.ti,D.tg,D.td,D.sd]];
+    const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[12,8,22,30,12,12,12,12].map(w=>({wch:w}));
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Detalle");
     await guardarXlsx(wb,"mis-finanzas-detalle-"+D.key+".xlsx");
   }catch(e){if(e&&(e.code==="declined"||/cancel/i.test(String((e&&e.message)||e))))return;toast("No se pudo exportar: "+((e&&e.message)||e))}
@@ -712,19 +714,19 @@ function tablaMes(items,cats,total,m){
   const rows=[...items].sort((a,b)=>pay?a.ts-b.ts:b.ts-a.ts);
   if(!rows.length)return`<div class="empty">${pay?"Sin pagos programados en este mes":"Sin registros en este mes"}</div>`;
   const body=rows.map(r=>{const c=cats.find(x=>x.id===r.cat)||{name:"Otro",emoji:"•"},px=pend===r.id,pp=pend==="p"+r.id;
-    const when=pay?`${fdate(r.ts)} <span class="fx">${cuando(r.ts)}</span>`:`${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span>`;
+    const when=pay?`${fdate(r.ts)} <span class="fx">${cuando(r.ts)}</span>`:`${hm(r.ts)} <span class="fx">${fdate(r.ts)}</span>`;
     const acts=(pay?`<button data-pay="${r.id}" aria-label="Pagar" style="color:var(--ac)">${pp?"✅":"✓"}</button>`:"")+`<button data-x="${r.id}" aria-label="Borrar" ${px?'style="color:var(--rd)"':""}>${px?"🗑️":"×"}</button>`;
     return `<tr data-er="${m.items==="income"?"i":m.items==="plans"?"p":"g"}:${r.id}"><td class="sm">${when}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${cls}">${num2(r.amt)}</td><td class="xb${pay?" x2":""}">${acts}</td></tr>`}).join("");
-  const w=pay?'<col style="width:18%"><col style="width:17%"><col style="width:27%"><col style="width:20%"><col style="width:18%">':'<col style="width:18%"><col style="width:18%"><col style="width:34%"><col style="width:20%"><col style="width:10%">';
+  const w=pay?'<col style="width:18%"><col style="width:17%"><col style="width:27%"><col style="width:20%"><col style="width:18%">':'<col style="width:20%"><col style="width:17%"><col style="width:33%"><col style="width:20%"><col style="width:10%">';
   return `<div class="tw"><table class="xt"><colgroup>${w}</colgroup><thead><tr><th>${pay?"Fecha":"Hora"}</th><th>Categoría</th><th>Nota</th><th class="n">${lab}</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">${pay?"Pendiente del mes (L)":"Total del mes (L)"}</td><td class="n ${cls}" colspan="2">${num2(total)}</td></tr></tfoot></table></div>`;
 }
 function tablaDeudas(moves){
   const rows=[...moves].sort((a,b)=>b.ts-a.ts);
   if(!rows.length)return`<div class="empty">Sin movimientos en este mes</div>`;
   const body=rows.map(r=>{const d=S.debts.find(x=>x.id===r.debt)||{name:"Otra",emoji:"•"},ab=r.amt<0,p=pend===r.id;
-    return `<tr data-er="m:${r.id}"><td class="sm">${hh(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(d.emoji)} ${esc(d.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ab?"pos":"neg"}">${ab?"−":"+"}${num2(Math.abs(r.amt))}</td><td class="xb"><button data-mx="${r.id}" aria-label="Borrar" ${p?'style="color:var(--rd)"':""}>${p?"🗑️":"×"}</button></td></tr>`}).join("");
+    return `<tr data-er="m:${r.id}"><td class="sm">${hm(r.ts)} <span class="fx">${fdate(r.ts)}</span></td><td class="sm">${esc(d.emoji)} ${esc(d.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n ${ab?"pos":"neg"}">${ab?"−":"+"}${num2(Math.abs(r.amt))}</td><td class="xb"><button data-mx="${r.id}" aria-label="Borrar" ${p?'style="color:var(--rd)"':""}>${p?"🗑️":"×"}</button></td></tr>`}).join("");
   const nuevas=rows.filter(r=>r.amt>0).reduce((a,r)=>a+r.amt,0),abonos=rows.filter(r=>r.amt<0).reduce((a,r)=>a-r.amt,0);
-  return `<div class="tw"><table class="xt"><colgroup><col style="width:18%"><col style="width:18%"><col style="width:34%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Monto</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Deudas nuevas del mes (L)</td><td class="n neg" colspan="2">+${num2(nuevas)}</td></tr><tr><td colspan="3">Abonos del mes (L)</td><td class="n pos" colspan="2">−${num2(abonos)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot></table></div>`;
+  return `<div class="tw"><table class="xt"><colgroup><col style="width:20%"><col style="width:17%"><col style="width:33%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Monto</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Deudas nuevas del mes (L)</td><td class="n neg" colspan="2">+${num2(nuevas)}</td></tr><tr><td colspan="3">Abonos del mes (L)</td><td class="n pos" colspan="2">−${num2(abonos)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot></table></div>`;
 }
 /* Pagina de deudas del dia */
 let ddOff=0;
@@ -743,8 +745,8 @@ function renderDeudaDia(){
   $("dxdia").textContent=D.d.toLocaleDateString("es-HN",{weekday:"long",day:"numeric",month:"long"});
   $("dxnext").style.opacity=ddOff>=0?".35":"1";
   const body=D.rows.length?D.rows.map(r=>{const t=D.tienda(r);
-    return `<tr data-er="m:${r.id}"><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(t.emoji)} ${esc(t.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No sacaste deudas este día</td></tr>`;
-  $("dxtab").innerHTML=`<colgroup><col style="width:12%"><col style="width:20%"><col style="width:35%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Deuda</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg" colspan="2">${num2(D.total)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot>`;
+    return `<tr data-er="m:${r.id}"><td class="sm">${hm(r.ts)}</td><td class="sm">${esc(t.emoji)} ${esc(t.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No sacaste deudas este día</td></tr>`;
+  $("dxtab").innerHTML=`<colgroup><col style="width:14%"><col style="width:20%"><col style="width:33%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Tienda</th><th>Nota</th><th class="n">Deuda</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg" colspan="2">${num2(D.total)}</td></tr><tr><td colspan="3">Debes en total (L)</td><td class="n" colspan="2">${num2(Math.max(totD(),0))}</td></tr></tfoot>`;
 }
 async function exportarDeudaDia(){
   try{
@@ -774,8 +776,8 @@ function renderDia(){
   $("gdia").textContent=D.d.toLocaleDateString("es-HN",{weekday:"long",day:"numeric",month:"long"});
   $("gnext").style.opacity=gdOff>=0?".35":"1";
   const body=D.rows.length?D.rows.map(r=>{const c=D.cat(r);
-    return `<tr data-er="g:${r.id}"><td class="sm">${hh(r.ts)}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay gastos este día</td></tr>`;
-  $("gtab").innerHTML=`<colgroup><col style="width:12%"><col style="width:20%"><col style="width:35%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Categoría</th><th>Nota</th><th class="n">Gasto</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg">${num2(D.total)}</td><td class="n"></td></tr></tfoot>`;
+    return `<tr data-er="g:${r.id}"><td class="sm">${hm(r.ts)}</td><td class="sm">${esc(c.emoji)} ${esc(c.name)}</td><td class="nt">${esc(r.note||"")}</td><td class="n neg">${num2(r.amt)}</td><td class="n">${num2(r.ac)}</td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--mu);padding:18px">No hay gastos este día</td></tr>`;
+  $("gtab").innerHTML=`<colgroup><col style="width:14%"><col style="width:20%"><col style="width:33%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>Hora</th><th>Categoría</th><th>Nota</th><th class="n">Gasto</th><th class="n">Acum.</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="3">Total del día (L)</td><td class="n neg">${num2(D.total)}</td><td class="n"></td></tr></tfoot>`;
 }
 async function exportarDia(){
   try{
