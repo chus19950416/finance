@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis Finanzas</title>
+<meta name="theme-color" content="#1f7a5a">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#efece3;--card:#faf8f2;--tx:#1d1c16;--mu:#7b7765;--ac:#5d6a2c;--acx:#fff;--ln:#e3ded0;--rd:#b5473a;--gd:#b0834f;--sh:0 2px 10px rgba(70,58,20,.09);color-scheme:light}
@@ -206,6 +207,8 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
 .chips button.sel{border-color:var(--ac);background:var(--card);font-weight:700}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 </head>
 <body>
 <main>
@@ -325,22 +328,6 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
     <input type="file" id="cfile" accept=".xlsx,.xls" style="display:none">
   </div>
 </main>
-<div class="modal" id="mpr"><div class="sheet">
-  <h3>🛍️ Agregar por productos</h3>
-  <div class="cfgbox" id="pcart" style="margin-bottom:10px;font-size:15px"></div>
-  <input id="pbus" type="text" placeholder="Buscar producto…" autocomplete="off" style="font-size:16px">
-  <div id="plist"></div>
-  <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin:4px 0 10px"><button class="no" id="ppv" style="padding:6px 16px;border-radius:10px;border:0;font:inherit;font-size:18px;cursor:pointer">‹</button><b id="ppn">1 / 1</b><button class="no" id="ppx" style="padding:6px 16px;border-radius:10px;border:0;font:inherit;font-size:18px;cursor:pointer">›</button></div>
-  <div class="btns"><button class="no" id="pnew">＋ Nuevo producto</button><button class="ok" id="pok">Listo</button></div>
-  <button class="link" id="pund" hidden style="margin-top:8px">↩ Quitar el último</button>
-</div></div>
-<div class="modal" id="mpf"><div class="sheet">
-  <h3 id="mpft">Nuevo producto</h3>
-  <input id="pfn" type="text" placeholder="Producto (ej. Arroz 1 lb)" maxlength="50" autocomplete="off">
-  <input id="pfp" class="big" type="text" inputmode="decimal" placeholder="Precio" autocomplete="off">
-  <div class="btns"><button class="no" id="pfno">Cancelar</button><button class="ok" id="pfok">Guardar</button></div>
-  <button class="link" id="pfdel" hidden style="margin-top:8px;color:var(--rd)">Borrar producto</button>
-</div></div>
 <nav id="bnav" aria-label="Navegación">
   <button id="nvh" class="on" data-go="inicio"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg><span>Inicio</span></button>
   <button id="nvc" data-go="config"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M19.4 13a7.9 7.9 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.9 7.9 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span>Config</span></button>
@@ -426,7 +413,6 @@ button{transition:transform .12s ease,background .25s ease,border-color .2s ease
   <h3 id="mqt"></h3>
   <div class="chips" id="mqc"></div>
   <button class="link" id="mqe" style="padding:0 0 10px">✏️ Editar tipos</button>
-  <button class="link" id="mqp" style="padding:0 0 10px" hidden>🛍️ Agregar por productos</button>
   <input id="mqm" class="big" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
   <input id="mqn" type="text" placeholder="Nota (opcional)" maxlength="60" autocomplete="off">
   <div class="btns" id="mqr1"><button class="no" id="mqx">Cancelar</button><button class="ok" id="mqs">Guardar</button></div>
@@ -452,7 +438,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"L "+n.toLocaleString("es-HN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const uid=()=>Math.random().toString(36).slice(2,9);
-const fresh=()=>({cats:clone(DEF),icats:clone(DEFI),debts:clone(DEFD),items:[],income:[],moves:[],plans:[],shops:[],buys:[],cinta:[],quin:false,prods:[],rev:0});
+const fresh=()=>({cats:clone(DEF),icats:clone(DEFI),debts:clone(DEFD),items:[],income:[],moves:[],plans:[],shops:[],buys:[],cinta:[],quin:false,rev:0});
 const km=d=>d.getFullYear()+"-"+d.getMonth();
 /* Periodo: mes completo (por defecto) o quincena (1-15 y 16-fin de mes) */
 function rango(d){
@@ -538,7 +524,7 @@ function norm(d){
   const arr=x=>Array.isArray(x)?x:(x&&typeof x==="object"?Object.values(x):[]);
   const cs=(k,df)=>d[k]===undefined?clone(df):arr(d[k]).filter(c=>c&&c.id);
   const ls=k=>arr(d[k]).filter(i=>i&&i.id&&isFinite(i.amt));
-  return{cats:cs("cats",DEF),icats:cs("icats",DEFI),debts:cs("debts",DEFD),items:ls("items"),income:ls("income"),moves:ls("moves"),plans:ls("plans"),shops:arr(d.shops).filter(c=>c&&c.id),buys:arr(d.buys).filter(i=>i&&i.id&&isFinite(i.qty)&&isFinite(i.price)),cinta:Array.isArray(d.cinta)?d.cinta.filter(k=>typeof k==="string"):[],quin:!!d.quin,prods:arr(d.prods).filter(p=>p&&p.id&&p.name&&isFinite(p.price)),rev:Number(d.rev)||0};
+  return{cats:cs("cats",DEF),icats:cs("icats",DEFI),debts:cs("debts",DEFD),items:ls("items"),income:ls("income"),moves:ls("moves"),plans:ls("plans"),shops:arr(d.shops).filter(c=>c&&c.id),buys:arr(d.buys).filter(i=>i&&i.id&&isFinite(i.qty)&&isFinite(i.price)),cinta:Array.isArray(d.cinta)?d.cinta.filter(k=>typeof k==="string"):[],quin:!!d.quin,rev:Number(d.rev)||0};
 }
 if(!AUTH){
   /* Sin la libreria de cuentas (por ejemplo, sin internet): usa los datos del ultimo usuario que entro */
@@ -1180,67 +1166,6 @@ $("mech").addEventListener("click",e=>{const b=e.target.closest("[data-ek]");if(
 $("mec").addEventListener("click",e=>{const b=e.target.closest("[data-ec]");if(b){esel=b.dataset.ec;drawEdit()}});
 $("eok").addEventListener("click",guardarEdicion);$("eno").addEventListener("click",()=>$("me").classList.remove("on"));
 $("edel").addEventListener("click",borrarEdicion);
-/* Productos para la Deuda rapida */
-let cart=[],pfil="",ppg=0,pedit=null,pfArm=false;
-const nrm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const pSize=()=>Math.max(3,Math.min(8,Math.floor(((window.innerHeight||700)-400)/58)));
-function drawProd(){
-  const q=nrm(pfil),all=S.prods.filter(p=>!q||nrm(p.name).includes(q)).sort((a,b)=>nrm(a.name).localeCompare(nrm(b.name)));
-  const sz=pSize(),pages=Math.max(1,Math.ceil(all.length/sz));ppg=Math.max(0,Math.min(ppg,pages-1));
-  const pg=all.slice(ppg*sz,ppg*sz+sz),tot=cart.reduce((a,c)=>a+c.price,0);
-  $("pcart").innerHTML=cart.length?`<b>${money(tot)}</b> · ${cart.length} ${cart.length===1?"producto":"productos"}<br><span style="color:var(--mu);font-size:.88em">${esc(nombresCart())}</span>`:`<span style="color:var(--mu)">Toca un producto para agregarlo</span>`;
-  $("plist").innerHTML=pg.length?pg.map(p=>`<div class="row" data-pa="${p.id}" style="cursor:pointer"><div class="t"><b>${esc(p.name)}</b></div><span class="a">${money(p.price)}</span><button data-pe="${p.id}" aria-label="Editar precio">✏️</button></div>`).join(""):`<div class="empty">${S.prods.length?"Sin resultados":"Aún no tienes productos. Crea el primero con “＋ Nuevo producto”"}</div>`;
-  $("ppn").textContent=(ppg+1)+" / "+pages;$("ppv").disabled=ppg<=0;$("ppx").disabled=ppg>=pages-1;$("pund").hidden=!cart.length;
-}
-function nombresCart(){
-  const c={};cart.forEach(x=>c[x.name]=(c[x.name]||0)+1);
-  return Object.entries(c).map(([n,k])=>k>1?n+" x"+k:n).join(", ");
-}
-function abrirProductos(){cart=[];pfil="";ppg=0;$("pbus").value="";drawProd();$("mpr").classList.add("on")}
-function listoProductos(){
-  if(cart.length){
-    const prev=parseMonto($("mqm").value),tot=cart.reduce((a,c)=>a+c.price,0);
-    $("mqm").value=qfmt(Math.round(((prev>0?prev:0)+tot)*100)/100);
-    $("mqn").value=[$("mqn").value.trim(),nombresCart()].filter(Boolean).join(", ").slice(0,200);
-    if(calcSub)try{calcSub()}catch(e){}
-  }
-  $("mpr").classList.remove("on");
-}
-function abrirProdForm(id){
-  const p=id?S.prods.find(x=>x.id===id):null;pedit=p?p.id:null;pfArm=false;
-  $("mpft").textContent=p?"Editar producto":"Nuevo producto";$("pfn").value=p?p.name:"";$("pfp").value=p?qfmt(p.price):"";
-  $("pfdel").hidden=!p;$("pfdel").textContent="Borrar producto";$("mpf").classList.add("on");setTimeout(()=>$("pfn").focus(),80);
-}
-function guardarProd(){
-  try{
-    const n=$("pfn").value.trim().slice(0,50),pr=parseMonto($("pfp").value);
-    if(!n){toast("Escribe el nombre del producto");$("pfn").focus();return}
-    if(!(pr>=0)){toast("Escribe el precio");$("pfp").focus();return}
-    const v=Math.round(pr*100)/100;
-    if(pedit){const x=S.prods.find(z=>z.id===pedit);if(x){x.name=n;x.price=v}toast("Producto actualizado ✓")}
-    else{
-      const dup=S.prods.find(z=>nrm(z.name)===nrm(n));
-      if(dup){dup.price=v;cart.push({id:dup.id,name:dup.name,price:v});toast("Ya existía: precio actualizado y agregado ✓")}
-      else{const x={id:uid(),name:n,price:v};S.prods.push(x);cart.push({id:x.id,name:n,price:v});toast("Producto guardado y agregado ✓")}
-    }
-    $("mpf").classList.remove("on");save();drawProd();
-  }catch(e){toast("Error: "+e.message)}
-}
-$("mqp").addEventListener("click",abrirProductos);
-$("plist").addEventListener("click",e=>{
-  const ed=e.target.closest("[data-pe]");if(ed){abrirProdForm(ed.dataset.pe);return}
-  const r=e.target.closest("[data-pa]");if(!r)return;
-  const p=S.prods.find(x=>x.id===r.dataset.pa);if(p){cart.push({id:p.id,name:p.name,price:p.price});drawProd();toast(p.name+" agregado ✓")}
-});
-$("pbus").addEventListener("input",()=>{pfil=$("pbus").value;ppg=0;drawProd()});
-$("ppv").addEventListener("click",()=>{ppg--;drawProd()});$("ppx").addEventListener("click",()=>{ppg++;drawProd()});
-$("pund").addEventListener("click",()=>{cart.pop();drawProd()});
-$("pnew").addEventListener("click",()=>abrirProdForm());$("pok").addEventListener("click",listoProductos);
-$("pfok").addEventListener("click",guardarProd);$("pfno").addEventListener("click",()=>$("mpf").classList.remove("on"));
-$("pfdel").addEventListener("click",()=>{
-  if(!pfArm){pfArm=true;$("pfdel").textContent="¿Seguro? Toca otra vez para borrar";return}
-  S.prods=S.prods.filter(x=>x.id!==pedit);$("mpf").classList.remove("on");save();drawProd();toast("Producto borrado");
-});
 /* Registro rápido */
 const Q={ingreso:{t:"💵 Ingreso rápido",cats:"icats",items:"income"},gasto:{t:"🛒 Gasto rápido",cats:"cats",items:"items"},deuda:{t:"🧾 Deuda rápida"}};
 const lastQ={};let qk=null,qsel=null;
@@ -1250,7 +1175,7 @@ function openQ(k){
   if(!list.length){toast(d?"Primero crea una tienda en Deudas":"Primero crea un tipo en ese módulo");return}
   qsel=list.find(c=>c.id===lastQ[k])?lastQ[k]:list[0].id;
   $("mqt").textContent=Q[k].t;drawQ(list);
-  $("mqe").hidden=d;$("mqp").hidden=!d;$("mqe").textContent=k==="gasto"?"✏️ Editar tipos de gasto":"✏️ Editar tipos de ingreso";
+  $("mqe").hidden=d;$("mqe").textContent=k==="gasto"?"✏️ Editar tipos de gasto":"✏️ Editar tipos de ingreso";
   $("mqm").value="";$("mqn").value="";
   $("mq").classList.add("on");setTimeout(()=>$("mqm").focus(),80);
 }
@@ -1298,8 +1223,6 @@ function toTs(v,hr){
 async function exportar(){
   try{
     if(!window.XLSX){toast("No se pudo cargar el soporte de Excel. Revisa tu conexión");return}
-    const dl=window.claude&&await claude.use("downloads");
-    if(!dl){toast("La descarga no está disponible en este momento");return}
     const wb=XLSX.utils.book_new();
     const add=(name,aoa,w)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
     const nom=(list,id)=>(list.find(c=>c.id===id)||{name:"Otro"}).name;
@@ -1309,10 +1232,27 @@ async function exportar(){
     add("Gastos",tabla(S.items.filter(i=>!i.mv),S.cats),[12,20,12,30,8]);
     add("Presupuestos",[["Fecha","Tipo","Monto","Nota"],...[...S.plans].sort((a,b)=>a.ts-b.ts).map(i=>[fd(i.ts),nom(S.cats,i.cat),i.amt,i.note||""])],[12,20,12,30]);
     add("Deudas",[["Fecha","Tienda","Movimiento","Monto","Nota","Hora"],...[...S.moves].sort((a,b)=>a.ts-b.ts).map(m=>[fd(m.ts),nom(S.debts,m.debt),m.adj?"Ajuste":m.amt<0?"Abono":"Debo",Math.abs(m.amt),m.note||"",hh(m.ts)])],[12,20,12,12,30,8]);
-    const data=XLSX.write(wb,{bookType:"xlsx",type:"array"});
-    await dl.save({filename:"mis-finanzas-"+fd(Date.now())+".xlsx",data});
-    toast("Excel listo ✓");
-  }catch(e){if(e&&e.code==="declined")return;toast("No se pudo exportar: "+((e&&e.message)||e))}
+    const nombre="mis-finanzas-"+fd(Date.now())+".xlsx";
+    const MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const fa=window.FreeApp,cap=window.Capacitor&&window.Capacitor.Plugins;
+    if(fa&&typeof fa.saveFile==="function"){
+      const blob=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:MIME});
+      const ok=await fa.saveFile(nombre,MIME,blob);
+      if(ok)toast("Excel guardado en Descargas ✓");
+      else if(typeof fa.shareFile==="function"){fa.shareFile(nombre,MIME,XLSX.write(wb,{bookType:"xlsx",type:"base64"}));toast("Elige dónde guardar el Excel")}
+      else toast("No se pudo guardar el archivo");
+    }else if(cap&&cap.Filesystem&&cap.Share){
+      const b64=XLSX.write(wb,{bookType:"xlsx",type:"base64"});
+      const f=await cap.Filesystem.writeFile({path:nombre,data:b64,directory:"CACHE"});
+      await cap.Share.share({title:"Mis Finanzas",dialogTitle:"Guardar o enviar el Excel",url:f.uri});
+      toast("Excel listo ✓");
+    }else{
+      const data=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([data],{type:MIME}));
+      a.download=nombre;document.body.appendChild(a);a.click();a.remove();toast("Excel listo ✓");
+    }
+  }catch(e){if(e&&/cancel/i.test(String((e&&e.message)||e)))return;toast("No se pudo exportar: "+((e&&e.message)||e))}
 }
 function importar(file){
   const r=new FileReader();
